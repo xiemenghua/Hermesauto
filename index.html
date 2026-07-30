@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>倒计时</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        .countdown-display {
+            font-size: 96px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 48px;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s ease;
+        }
+
+        .countdown-display.running {
+            color: #ff8c00;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+        }
+
+        .btn {
+            font-size: 20px;
+            font-weight: 600;
+            padding: 14px 48px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-start {
+            background-color: #2ecc71;
+            color: #ffffff;
+        }
+
+        .btn-start:hover {
+            background-color: #27ae60;
+            box-shadow: 0 4px 16px rgba(46, 204, 113, 0.4);
+        }
+
+        .btn-start:disabled {
+            background-color: #1e8449;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .btn-reset {
+            background-color: #7f8c8d;
+            color: #ffffff;
+        }
+
+        .btn-reset:hover {
+            background-color: #636e72;
+            box-shadow: 0 4px 16px rgba(127, 140, 141, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="countdown-display" id="countdown">60</div>
+        <div class="buttons">
+            <button class="btn btn-start" id="btnStart">开始</button>
+            <button class="btn btn-reset" id="btnReset">复位</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const display = document.getElementById('countdown');
+            const btnStart = document.getElementById('btnStart');
+            const btnReset = document.getElementById('btnReset');
+
+            const INITIAL_VALUE = 60;
+            let remaining = INITIAL_VALUE;
+            let timerId = null;
+
+            function updateDisplay() {
+                display.textContent = remaining;
+            }
+
+            function setRunningState(running) {
+                if (running) {
+                    display.classList.add('running');
+                    btnStart.disabled = true;
+                } else {
+                    display.classList.remove('running');
+                    btnStart.disabled = false;
+                }
+            }
+
+            function tick() {
+                remaining -= 1;
+                updateDisplay();
+
+                if (remaining <= 0) {
+                    stopCountdown();
+                }
+            }
+
+            function stopCountdown() {
+                if (timerId !== null) {
+                    clearInterval(timerId);
+                    timerId = null;
+                }
+                setRunningState(false);
+            }
+
+            function startCountdown() {
+                if (timerId !== null) return; // 进行中不重复启动
+
+                if (remaining <= 0) {
+                    remaining = INITIAL_VALUE;
+                    updateDisplay();
+                }
+
+                setRunningState(true);
+                timerId = setInterval(tick, 1000);
+            }
+
+            function resetCountdown() {
+                stopCountdown();
+                remaining = INITIAL_VALUE;
+                updateDisplay();
+            }
+
+            btnStart.addEventListener('click', startCountdown);
+            btnReset.addEventListener('click', resetCountdown);
+        })();
+    </script>
+</body>
+</html>
