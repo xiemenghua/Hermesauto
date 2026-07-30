@@ -3,34 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Fruit Click Game</title>
+<title>Fruit Word Match</title>
 <style>
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; font-family: 'Segoe UI', system-ui, sans-serif; }
 canvas { display: block; position: absolute; top: 0; left: 0; }
-/* Opening hint overlay */
-#hint-overlay {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  background: rgba(0,0,0,0.85); color: #fff; padding: 24px 40px; border-radius: 16px;
-  font-size: clamp(18px, 4vw, 28px); text-align: center; pointer-events: none;
-  z-index: 10; transition: opacity 0.8s ease; white-space: nowrap;
-  border: 2px solid rgba(255,255,255,0.15);
-}
-#hint-overlay.fade-out { opacity: 0; }
-/* Scoreboard */
+
+/* === Scoreboard === */
 #scoreboard {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 16px; z-index: 5;
-  background: rgba(0,0,0,0.7); padding: 8px 20px; border-radius: 40px;
+  display: flex; align-items: center; gap: 12px; z-index: 5;
+  background: rgba(0,0,0,0.75); padding: 6px 18px; border-radius: 40px;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255,255,255,0.12);
 }
 #score-display {
-  color: #ffd700; font-size: 24px; font-weight: 700; min-width: 60px; text-align: center;
+  color: #ffd700; font-size: 24px; font-weight: 700; min-width: 50px; text-align: center;
   text-shadow: 0 0 10px rgba(255,215,0,0.5);
 }
 .btn {
-  padding: 8px 20px; border: none; border-radius: 20px; cursor: pointer;
+  padding: 8px 18px; border: none; border-radius: 20px; cursor: pointer;
   font-size: 14px; font-weight: 600; transition: all 0.2s; outline: none;
   -webkit-tap-highlight-color: transparent; user-select: none;
 }
@@ -38,7 +30,63 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
 .btn-pause:hover, .btn-pause:active { background: #2980b9; }
 .btn-end { background: #e74c3c; color: #fff; }
 .btn-end:hover, .btn-end:active { background: #c0392b; }
-/* End screen */
+
+/* === Sentence banner === */
+#sentence-panel {
+  position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+  z-index: 5; max-width: 92vw;
+  background: rgba(0,0,0,0.75); padding: 10px 22px; border-radius: 30px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.15);
+  text-align: center;
+  transition: opacity 0.3s;
+}
+#sentence-text {
+  color: #ddd; font-size: clamp(15px, 3.2vw, 22px); font-weight: 500;
+  line-height: 1.6; letter-spacing: 0.3px;
+}
+.fruit-word {
+  color: #ff6b6b; font-weight: 700;
+  text-shadow: 0 0 6px rgba(255,107,107,0.5);
+  padding: 2px 4px; border-radius: 6px;
+  transition: all 0.3s ease;
+  position: relative;
+}
+.fruit-word.matched {
+  color: #2ecc71;
+  text-shadow: 0 0 6px rgba(46,204,113,0.5);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+#progress-indicator {
+  margin-top: 6px; font-size: 18px; letter-spacing: 4px;
+  transition: all 0.3s;
+}
+.progress-dot { opacity: 0.3; transition: opacity 0.3s; }
+.progress-dot.done { opacity: 1; }
+
+/* === Bonus popup === */
+#bonus-popup {
+  position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) scale(0);
+  z-index: 15; pointer-events: none;
+  background: rgba(46,204,113,0.9); color: #fff;
+  padding: 14px 32px; border-radius: 40px;
+  font-size: clamp(22px, 5vw, 36px); font-weight: 800;
+  text-shadow: 0 0 20px rgba(255,255,255,0.5);
+  box-shadow: 0 0 40px rgba(46,204,113,0.6);
+  transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.35s;
+  opacity: 0;
+}
+#bonus-popup.show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+#bonus-popup.hide {
+  transform: translate(-50%, -60%) scale(1.2);
+  opacity: 0;
+}
+
+/* === End screen === */
 #end-screen {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -56,13 +104,17 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
 </style>
 </head>
 <body>
-<div id="hint-overlay"></div>
 <div id="scoreboard">
   <span style="color:#ddd;font-size:14px;">🏆</span>
   <span id="score-display">0</span>
   <button class="btn btn-pause" id="pause-btn">⏸ Pause</button>
   <button class="btn btn-end" id="end-btn">⏹ End</button>
 </div>
+<div id="sentence-panel">
+  <div id="sentence-text"></div>
+  <div id="progress-indicator"></div>
+</div>
+<div id="bonus-popup">+3 BONUS!</div>
 <div id="end-screen">
   <div id="end-score-label">Final Score</div>
   <div id="end-score">0</div>
@@ -76,13 +128,15 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
   // ============ DOM refs ============
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
-  const hintOverlay = document.getElementById('hint-overlay');
   const scoreDisplay = document.getElementById('score-display');
   const pauseBtn = document.getElementById('pause-btn');
   const endBtn = document.getElementById('end-btn');
   const endScreen = document.getElementById('end-screen');
   const endScoreEl = document.getElementById('end-score');
   const restartBtn = document.getElementById('restart-btn');
+  const sentenceTextEl = document.getElementById('sentence-text');
+  const progressIndicator = document.getElementById('progress-indicator');
+  const bonusPopup = document.getElementById('bonus-popup');
 
   // ============ Constants ============
   const FRUITS = [
@@ -95,29 +149,43 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
     { name: 'Peach',      emoji: '🍑' },
     { name: 'Cherry',     emoji: '🍒' }
   ];
-  const HINTS = [
-    'Catch the fruits! Learn English words!',
-    'Tap the fruits and learn!',
-    'Fruit Ninja English — GO!',
-    'Can you catch them all?'
+
+  const SENTENCES = [
+    { text: 'I ate an Apple and a Banana for breakfast.', fruits: ['Apple', 'Banana'] },
+    { text: 'She picked a juicy Orange and a sweet Peach.', fruits: ['Orange', 'Peach'] },
+    { text: 'The Watermelon is big but the Cherry is small.', fruits: ['Watermelon', 'Cherry'] },
+    { text: 'He bought a Grape and a Lemon at the market.', fruits: ['Grape', 'Lemon'] },
+    { text: 'My favorite fruits are Orange and Apple.', fruits: ['Orange', 'Apple'] },
+    { text: 'A Banana and a Cherry make a great snack.', fruits: ['Banana', 'Cherry'] },
+    { text: 'The Lemon is sour but the Peach is sweet.', fruits: ['Lemon', 'Peach'] },
+    { text: 'We shared a big Watermelon and a sweet Grape.', fruits: ['Watermelon', 'Grape'] }
   ];
+
+  const FRUIT_NAME_RE = /\b(Apple|Orange|Lemon|Watermelon|Grape|Banana|Peach|Cherry)\b/g;
   const GRAVITY = 0.4;
   const MAX_FRUITS = 5;
-  const SPAWN_INTERVAL_MIN = 1000;
-  const SPAWN_INTERVAL_MAX = 1500;
+  const SPAWN_INTERVAL_MIN = 2000;
+  const SPAWN_INTERVAL_MAX = 2500;
   const FRUIT_RADIUS = 36;
   const FONT_SIZE = 20;
+  const FRUIT_VY = -14;
 
   // ============ State ============
   let w, h;
   let fruits = [];
-  let particles = [];   // +1 animation particles
+  let particles = [];
   let score = 0;
   let gameState = 'playing'; // playing | paused | ended
   let spawnTimer = 0;
   let nextSpawn = 0;
   let animId = null;
   let lastTime = 0;
+
+  // Sentence / matching state
+  let sentenceIdx = 0;
+  let matchedNames = {};   // { 'Apple': true, ... }
+  let sentenceFruitList = []; // remaining fruit names to match for current sentence
+  let screenFlash = 0;     // frames remaining for wrong-click red flash
 
   // ============ Canvas sizing ============
   function resize() {
@@ -127,34 +195,126 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
   window.addEventListener('resize', resize);
   resize();
 
+  // ============ Sentence helpers ============
+  function getCurrentSentence() {
+    return SENTENCES[sentenceIdx % SENTENCES.length];
+  }
+
+  function resetSentenceState() {
+    const s = getCurrentSentence();
+    matchedNames = {};
+    sentenceFruitList = s.fruits.slice(); // copy
+    for (let i = 0; i < sentenceFruitList.length; i++) {
+      matchedNames[sentenceFruitList[i]] = false;
+    }
+  }
+
+  function renderSentence() {
+    const s = getCurrentSentence();
+    // Split text keeping fruit names as tokens
+    const parts = s.text.split(FRUIT_NAME_RE);
+    let html = '';
+    // parts alternates: non-fruit, fruit, non-fruit, fruit, ...
+    // After split with capturing group, captured groups appear in result
+    let fruitIdx = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (!part) continue;
+      if (s.fruits.indexOf(part) !== -1) {
+        // It's a fruit word
+        const matched = matchedNames[part] === true;
+        html += '<span class="fruit-word' + (matched ? ' matched' : '') + '" data-fruit="' + part + '">' + part + '</span>';
+      } else {
+        html += part;
+      }
+    }
+    sentenceTextEl.innerHTML = html;
+
+    // Progress indicator: fruit emojis
+    let progHtml = '';
+    for (let i = 0; i < s.fruits.length; i++) {
+      const fn = s.fruits[i];
+      const done = matchedNames[fn] === true;
+      const emoji = (FRUITS.find(function(f) { return f.name === fn; }) || {}).emoji || '🍎';
+      progHtml += '<span class="progress-dot' + (done ? ' done' : '') + '">' + emoji + '</span>';
+    }
+    progressIndicator.innerHTML = progHtml;
+  }
+
+  function isSentenceComplete() {
+    for (let i = 0; i < sentenceFruitList.length; i++) {
+      if (matchedNames[sentenceFruitList[i]] !== true) return false;
+    }
+    return true;
+  }
+
+  function showBonusPopup() {
+    bonusPopup.classList.remove('hide');
+    bonusPopup.classList.add('show');
+    setTimeout(function () {
+      bonusPopup.classList.add('hide');
+      bonusPopup.classList.remove('show');
+    }, 1200);
+  }
+
+  function advanceSentence() {
+    sentenceIdx = (sentenceIdx + 1) % SENTENCES.length;
+    resetSentenceState();
+    renderSentence();
+    // Clear all on-screen fruits for the new sentence
+    fruits = [];
+  }
+
   // ============ Fruit class ============
+  function pickFruitToSpawn() {
+    // 70% chance to pick from remaining sentence fruits, 30% any fruit (decoy)
+    const remaining = [];
+    for (let i = 0; i < sentenceFruitList.length; i++) {
+      if (matchedNames[sentenceFruitList[i]] !== true) {
+        remaining.push(sentenceFruitList[i]);
+      }
+    }
+    let name;
+    if (remaining.length > 0 && Math.random() < 0.7) {
+      name = remaining[Math.floor(Math.random() * remaining.length)];
+    } else {
+      name = FRUITS[Math.floor(Math.random() * FRUITS.length)].name;
+    }
+    return FRUITS.find(function(f) { return f.name === name; });
+  }
+
   function createFruit() {
-    var f = FRUITS[Math.floor(Math.random() * FRUITS.length)];
-    var x = FRUIT_RADIUS + Math.random() * (w - FRUIT_RADIUS * 2);
+    const f = pickFruitToSpawn();
+    if (!f) return null;
+    const x = FRUIT_RADIUS + Math.random() * (w - FRUIT_RADIUS * 2);
     return {
       x: x,
-      y: h + FRUIT_RADIUS,          // start below screen
-      vx: (Math.random() - 0.5) * 2, // small horizontal drift
-      vy: -(8 + Math.random() * 5),  // upward velocity
+      y: h + FRUIT_RADIUS,
+      vx: (Math.random() - 0.5) * 1.5,
+      vy: FRUIT_VY + (Math.random() - 0.5) * 1, // slight variation around -14
       rotation: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.08,
+      spin: (Math.random() - 0.5) * 0.06,
       name: f.name,
       emoji: f.emoji,
       radius: FRUIT_RADIUS,
       alive: true,
-      scale: 1
+      scale: 1,
+      flashTimer: 0 // frames of red flash after wrong click
     };
   }
 
-  // ============ +1 particle ============
-  function spawnParticle(x, y) {
-    particles.push({
-      x: x,
-      y: y,
-      vy: -2.5,
-      alpha: 1,
-      life: 40 // frames
-    });
+  // ============ Particles ============
+  function spawnParticles(x, y, color, count) {
+    for (let b = 0; b < count; b++) {
+      particles.push({
+        x: x + (Math.random() - 0.5) * 30,
+        y: y + (Math.random() - 0.5) * 30,
+        vy: -2.5 - Math.random() * 2,
+        alpha: 1,
+        life: 40,
+        color: color || '#ffd700'
+      });
+    }
   }
 
   // ============ Spawn management ============
@@ -163,50 +323,54 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
     if (spawnTimer >= nextSpawn) {
       spawnTimer = 0;
       nextSpawn = SPAWN_INTERVAL_MIN + Math.random() * (SPAWN_INTERVAL_MAX - SPAWN_INTERVAL_MIN);
-      var aliveCount = 0;
-      for (var i = 0; i < fruits.length; i++) {
+      let aliveCount = 0;
+      for (let i = 0; i < fruits.length; i++) {
         if (fruits[i].alive) aliveCount++;
       }
       if (aliveCount < MAX_FRUITS) {
-        fruits.push(createFruit());
+        const newFruit = createFruit();
+        if (newFruit) fruits.push(newFruit);
       }
     }
   }
 
   // ============ Update ============
   function update(dt) {
-    dt = Math.min(dt, 33); // cap to ~30fps minimum physics
+    dt = Math.min(dt, 33);
 
     // Update fruits
-    for (var i = fruits.length - 1; i >= 0; i--) {
-      var f = fruits[i];
+    for (let i = fruits.length - 1; i >= 0; i--) {
+      const f = fruits[i];
       if (!f.alive) { fruits.splice(i, 1); continue; }
 
-      // Physics
       f.vy += GRAVITY;
       f.x += f.vx;
       f.y += f.vy;
       f.rotation += f.spin;
 
-      // Pop-in animation (scale up when entering)
+      // Flash timer decay
+      if (f.flashTimer > 0) f.flashTimer--;
+
       if (f.y < h - FRUIT_RADIUS && f.scale < 1) {
         f.scale = Math.min(1, f.scale + 0.05);
       }
 
-      // Remove if off screen (top or bottom far)
       if (f.y > h + FRUIT_RADIUS * 3 || f.y < -FRUIT_RADIUS * 3) {
         fruits.splice(i, 1);
       }
     }
 
     // Update particles
-    for (var j = particles.length - 1; j >= 0; j--) {
-      var p = particles[j];
+    for (let j = particles.length - 1; j >= 0; j--) {
+      const p = particles[j];
       p.y += p.vy;
       p.life--;
       p.alpha = p.life / 40;
       if (p.life <= 0) particles.splice(j, 1);
     }
+
+    // Screen flash decay
+    if (screenFlash > 0) screenFlash--;
   }
 
   // ============ Draw ============
@@ -214,7 +378,7 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
     ctx.clearRect(0, 0, w, h);
 
     // Dark gradient background
-    var grad = ctx.createLinearGradient(0, 0, 0, h);
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#0f0c29');
     grad.addColorStop(0.5, '#1a1a2e');
     grad.addColorStop(1, '#24243e');
@@ -224,17 +388,17 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
     // Subtle grid
     ctx.strokeStyle = 'rgba(255,255,255,0.03)';
     ctx.lineWidth = 0.5;
-    var gridSize = 60;
-    for (var gx = 0; gx < w; gx += gridSize) {
+    const gridSize = 60;
+    for (let gx = 0; gx < w; gx += gridSize) {
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
     }
-    for (var gy = 0; gy < h; gy += gridSize) {
+    for (let gy = 0; gy < h; gy += gridSize) {
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
     }
 
     // Draw fruits
-    for (var i = 0; i < fruits.length; i++) {
-      var f = fruits[i];
+    for (let i = 0; i < fruits.length; i++) {
+      const f = fruits[i];
       if (!f.alive) continue;
 
       ctx.save();
@@ -242,9 +406,10 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
       ctx.rotate(f.rotation);
       ctx.scale(f.scale, f.scale);
 
-      // Glow circle behind fruit
-      var glowGrad = ctx.createRadialGradient(0, 0, f.radius * 0.6, 0, 0, f.radius * 1.3);
-      glowGrad.addColorStop(0, 'rgba(255,255,255,0.12)');
+      // Glow circle
+      const glowColor = f.flashTimer > 0 ? 'rgba(255,80,80,0.35)' : 'rgba(255,255,255,0.12)';
+      const glowGrad = ctx.createRadialGradient(0, 0, f.radius * 0.6, 0, 0, f.radius * 1.3);
+      glowGrad.addColorStop(0, glowColor);
       glowGrad.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = glowGrad;
       ctx.beginPath();
@@ -252,16 +417,20 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
       ctx.fill();
 
       // Emoji
+      if (f.flashTimer > 0) {
+        ctx.globalAlpha = 0.5 + 0.5 * Math.sin(f.flashTimer * 0.5);
+      }
       ctx.font = (f.radius * 1.6) + 'px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(f.emoji, 0, -4);
+      ctx.globalAlpha = 1;
 
       // English word label
-      ctx.rotate(-f.rotation); // counter-rotate for readable text
-      ctx.fillStyle = '#fff';
+      ctx.rotate(-f.rotation);
+      ctx.fillStyle = f.flashTimer > 0 ? '#ff4444' : '#fff';
       ctx.font = 'bold ' + FONT_SIZE + 'px "Segoe UI", system-ui, sans-serif';
-      ctx.shadowColor = 'rgba(0,0,0,0.7)';
+      ctx.shadowColor = f.flashTimer > 0 ? 'rgba(255,0,0,0.8)' : 'rgba(0,0,0,0.7)';
       ctx.shadowBlur = 4;
       ctx.fillText(f.name, 0, f.radius + 12);
       ctx.shadowBlur = 0;
@@ -269,19 +438,25 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
       ctx.restore();
     }
 
-    // Draw +1 particles
-    for (var k = 0; k < particles.length; k++) {
-      var p = particles[k];
+    // Draw particles
+    for (let k = 0; k < particles.length; k++) {
+      const p = particles[k];
       ctx.save();
       ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = '#ffd700';
-      ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = p.color;
+      ctx.font = 'bold 22px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(255,215,0,0.8)';
-      ctx.shadowBlur = 10;
-      ctx.fillText('+1', p.x, p.y);
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.fillText(p.text || '+1', p.x, p.y);
       ctx.restore();
+    }
+
+    // Screen flash overlay for wrong clicks
+    if (screenFlash > 0) {
+      ctx.fillStyle = 'rgba(255,50,50,' + (0.15 * screenFlash / 20) + ')';
+      ctx.fillRect(0, 0, w, h);
     }
 
     // Paused overlay
@@ -298,13 +473,12 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
 
   // ============ Hit test ============
   function hitTest(mx, my) {
-    for (var i = fruits.length - 1; i >= 0; i--) {
-      var f = fruits[i];
+    for (let i = fruits.length - 1; i >= 0; i--) {
+      const f = fruits[i];
       if (!f.alive) continue;
-      var dx = mx - f.x;
-      var dy = my - f.y;
-      var dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist <= f.radius * 1.3) {
+      const dx = mx - f.x;
+      const dy = my - f.y;
+      if (Math.sqrt(dx * dx + dy * dy) <= f.radius * 1.3) {
         return i;
       }
     }
@@ -314,36 +488,61 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
   // ============ Handle click/touch ============
   function handleClick(mx, my) {
     if (gameState !== 'playing') return;
-
-    // Check end screen bounds (avoid clicking through)
     if (endScreen.classList.contains('active')) return;
-    if (my < 70 && mx > w / 2 - 150 && mx < w / 2 + 150) return; // scoreboard area
 
-    var idx = hitTest(mx, my);
-    if (idx >= 0) {
-      var f = fruits[idx];
+    // Avoid clicks on UI area (scoreboard + sentence panel)
+    if (my < 140 && mx > w / 2 - 200 && mx < w / 2 + 200) return;
+
+    const idx = hitTest(mx, my);
+    if (idx < 0) return;
+
+    const f = fruits[idx];
+    const fruitName = f.name;
+
+    // Check if this fruit matches a remaining unmatched word in the sentence
+    if (matchedNames.hasOwnProperty(fruitName) && matchedNames[fruitName] === false) {
+      // CORRECT match!
+      matchedNames[fruitName] = true;
       fruits.splice(idx, 1);
       score++;
       scoreDisplay.textContent = score;
 
-      // Burst effect: spawn multiple +1 particles
-      for (var b = 0; b < 3; b++) {
-        var px = f.x + (Math.random() - 0.5) * 30;
-        var py = f.y + (Math.random() - 0.5) * 30;
-        particles.push({ x: px, y: py, vy: -2.5 - Math.random(), alpha: 1, life: 40 });
+      // Spawn golden +1 particles
+      spawnParticles(f.x, f.y, '#ffd700', 4);
+
+      // Update sentence display
+      renderSentence();
+
+      // Check if sentence complete
+      if (isSentenceComplete()) {
+        // +3 bonus
+        score += 3;
+        scoreDisplay.textContent = score;
+        showBonusPopup();
+        spawnParticles(w / 2, h * 0.35, '#2ecc71', 8);
+        // Auto advance after a short delay
+        setTimeout(function () {
+          if (gameState !== 'playing') return;
+          advanceSentence();
+        }, 1500);
       }
+    } else {
+      // WRONG fruit — flash it
+      f.flashTimer = 30;
+      screenFlash = 20;
+      spawnParticles(f.x, f.y, '#ff4444', 2);
     }
   }
 
   canvas.addEventListener('click', function (e) {
-    var rect = canvas.getBoundingClientRect();
+    const rect = canvas.getBoundingClientRect();
     handleClick(e.clientX - rect.left, e.clientY - rect.top);
   });
 
   canvas.addEventListener('touchstart', function (e) {
     e.preventDefault();
-    var rect = canvas.getBoundingClientRect();
-    var touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.touches[0];
     handleClick(touch.clientX - rect.left, touch.clientY - rect.top);
   }, { passive: false });
 
@@ -371,22 +570,16 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
     score = 0;
     gameState = 'playing';
     spawnTimer = 0;
-    nextSpawn = 500;
+    nextSpawn = 800;
+    sentenceIdx = 0;
     scoreDisplay.textContent = '0';
     pauseBtn.textContent = '⏸ Pause';
     endScreen.classList.remove('active');
+    screenFlash = 0;
+    resetSentenceState();
+    renderSentence();
     lastTime = performance.now();
   });
-
-  // ============ Opening hint ============
-  function showHint() {
-    var hint = HINTS[Math.floor(Math.random() * HINTS.length)];
-    hintOverlay.textContent = hint;
-    hintOverlay.classList.remove('fade-out');
-    setTimeout(function () {
-      hintOverlay.classList.add('fade-out');
-    }, 2000);
-  }
 
   // ============ Game loop ============
   function loop(now) {
@@ -396,7 +589,7 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
       return;
     }
 
-    var dt = lastTime ? now - lastTime : 16;
+    const dt = lastTime ? now - lastTime : 16;
     lastTime = now;
 
     if (gameState === 'playing') {
@@ -408,8 +601,9 @@ canvas { display: block; position: absolute; top: 0; left: 0; }
   }
 
   // ============ Start ============
-  showHint();
-  nextSpawn = 500; // first fruit comes quickly
+  resetSentenceState();
+  renderSentence();
+  nextSpawn = 800;
   lastTime = performance.now();
   animId = requestAnimationFrame(loop);
 })();
